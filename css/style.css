@@ -270,13 +270,4 @@ aside::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radi
 #app-footer a { color: var(--accent); text-decoration: none; }
 #app-footer a:hover { text-decoration: underline; }
 
-/* Compare card */
-#compare-content .compare-row {
-  display: flex; gap: 1rem; font-size: 0.78rem; margin-bottom: 0.3rem;
-}
-#compare-content .compare-row > div { flex: 1; }
-#compare-content .compare-label { font-weight: 600; color: var(--accent); }
-#compare-content .compare-winner {
-  text-align: center; color: var(--green); font-weight: 600;
-  padding: 0.3rem 0;
-}
+

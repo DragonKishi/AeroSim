@@ -4,7 +4,7 @@ import { initMeshoptimizer, decimateMesh, fallbackDecimate, orientNormals, norma
 import { getAtmosphere, computeReynolds, computeDynamicPressure } from './atmospheres.js';
 import { applyBoundaryLayerCorrection, computeScore } from './boundaryLayer.js';
 import { prandtlGlauertCp } from './compressibility.js';
-import { updateChart, showResults, updateComparison, exportPDF } from './report.js';
+import { updateChart, showResults, exportPDF } from './report.js';
 import { generateSeedPoints } from './velocityGrid.js';
 
 const state = {
@@ -121,7 +121,6 @@ function setupSimButtons() {
   document.getElementById('upload-btn-sim').addEventListener('click', triggerUpload);
   const panelBtn = document.getElementById('upload-btn-panel');
   if (panelBtn) panelBtn.addEventListener('click', triggerUpload);
-  document.getElementById('compare-btn').addEventListener('click', startCompareMode);
   document.getElementById('export-btn').addEventListener('click', () => {
     if (renderer) exportPDF(renderer);
     else alert('3D renderer not available.');
@@ -192,7 +191,6 @@ async function handleFile(file) {
 }
 
 function startSolve(meshData, scale) {
-  state.compareData = null;
   console.log('[startSolve] panels:', meshData.numTriangles, 'scale:', scale.toFixed(4));
   if (state.worker) { state.worker.terminate(); state.worker = null; }
 
@@ -241,8 +239,6 @@ function handleSolveResult(result, scale) {
   console.log('[solveResult] nPanels:', result.nPanels, 'Cd:', result.forces.drag.toFixed(4));
   const { nPanels, sources, cp, forces, sRef, centroids, normals, areas, grid, bounds, nx, ny, nz, sx, sy, sz } = result;
 
-  document.getElementById('compare-card').classList.add('hidden');
-
   const cpArr = new Float64Array(cp);
   const sourcesArr = new Float64Array(sources);
   const centroidsArr = new Float64Array(centroids);
@@ -278,18 +274,9 @@ function handleSolveResult(result, scale) {
 
   showResults(cd, cl, score, re, mach, q, blResult.separationPts);
   document.getElementById('export-btn').disabled = false;
-  document.getElementById('compare-btn').disabled = false;
-
   showScreen('simulator');
 
   runDragSweep(state.solverResult);
-
-  if (state.compareData && state.compareData.shapeA) {
-    updateComparison(state.compareData.shapeA, { cd, cl, score });
-    state.meshData = state.compareData.originalMeshData;
-    state.meshScale = state.compareData.originalScale;
-    state.compareData = null;
-  }
 
   requestAnimationFrame(() => {
     if (!renderer && RendererClass) {
@@ -332,35 +319,6 @@ function onControlChange(ctrlState) {
     _lastSolverState = solverKey;
     startSolve(state.meshData, state.meshScale);
   }
-}
-
-async function startCompareMode() {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = '.stl,.obj';
-  input.onchange = async (e) => {
-    if (e.target.files.length === 0) return;
-    const file = e.target.files[0];
-    try {
-      const mesh = await loadMeshFile(file);
-      const compareScale = normalizeMesh(mesh.vertices);
-      orientNormals(mesh.vertices, mesh.indices);
-      await initMeshoptimizer();
-      const target = controls.getTierTarget();
-      const decimated = mesh.numTriangles > target * 3
-        ? decimateMesh(mesh.vertices, mesh.indices, target)
-        : { vertices: mesh.vertices, indices: mesh.indices, numTriangles: mesh.numTriangles };
-      state.compareData = {
-        shapeA: { cd: state.solverResult.cd, cl: state.solverResult.cl, score: state.solverResult.score },
-        originalMeshData: state.meshData,
-        originalScale: state.meshScale
-      };
-      state.meshData = decimated;
-      state.meshScale = compareScale;
-      startSolve(decimated, compareScale);
-    } catch (err) { console.error('Compare error:', err); }
-  };
-  input.click();
 }
 
 function runDragSweep(result) {

@@ -79,34 +79,6 @@ export function showResults(cd, cl, score, re, mach, q, sepCount) {
   else scoreEl.style.color = '#ef4444';
 }
 
-export function updateComparison(shapeA, shapeB) {
-  const card = document.getElementById('compare-card');
-  const content = document.getElementById('compare-content');
-  card.classList.remove('hidden');
-
-  const cdDiff = ((shapeB.cd - shapeA.cd) / shapeA.cd * 100).toFixed(1);
-  const winner = shapeB.cd < shapeA.cd ? 'B' : 'A';
-  const winnerLabel = winner === 'B' ? '▲ Shape B' : '▲ Shape A';
-
-  content.innerHTML = `
-    <div class="compare-row">
-      <div class="compare-label">Shape A</div>
-      <div class="compare-label">Shape B</div>
-    </div>
-    <div class="compare-row">
-      <div>Cd: ~${shapeA.cd.toFixed(3)}</div>
-      <div>Cd: ~${shapeB.cd.toFixed(3)}</div>
-    </div>
-    <div class="compare-row">
-      <div>Score: ${shapeA.score}</div>
-      <div>Score: ${shapeB.score}</div>
-    </div>
-    <div class="compare-row">
-      <div class="compare-winner">${winnerLabel} (${Math.abs(cdDiff)}% drag)</div>
-    </div>
-  `;
-}
-
 // ── KaTeX formula rendering ──
 
 function _renderFormulaImage(latex, displayMode) {

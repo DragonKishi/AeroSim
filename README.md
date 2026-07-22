@@ -32,7 +32,6 @@ No build step. No Node dependencies beyond `serve`. Pure vanilla JS/HTML/CSS wit
 - **Prandtl-Glauert Compressibility** — Automatic correction for Mach > 0.15; hard block at Mach 0.7
 - **Boundary Layer Correction** — Empirical skin-friction + separation/form-drag heuristic
 - **Ground Effect** — Mirror-image panel method for ground-plane boundary condition
-- **Shape Comparison** — Upload two meshes and compare Cd/Cl/score side-by-side
 
 ### Environments
 - **Earth — Sea Level** — Blue sky, green terrain, standard atmosphere
@@ -111,7 +110,7 @@ Welcome Screen → Upload File
   → Compute Cd, Cl, aerodynamic score
   → Render 3D visualization (mesh heatmap + vapor streamlines)
   → Generate drag polar chart
-  → Simulator Screen → Enable PDF export + shape comparison
+  → Simulator Screen → Enable PDF export
 ```
 
  
@@ -158,7 +157,7 @@ Wind condition re-solves (after initial factorization): < 5ms (forward/back subs
 - **meshoptimizer WASM may fail to load** — Falls back to uniform subsampling
 - **Large OBJ files** — Files >50MB may cause slow parsing due to intermediate JS arrays
 - **No undo/redo** — Wind parameter changes re-solve the entire simulation
-- **Single mesh at a time** — Shape comparison requires re-uploading
+- **Single mesh at a time**
 
  
 
