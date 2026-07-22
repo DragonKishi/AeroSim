@@ -1,4 +1,4 @@
-# AeroSim — Aerodynamic Simulator
+# AeroSim :  Aerodynamic Simulator
 ### Author: Parth Mishra 
 A browser-based aerodynamic simulator that estimates drag, lift, and pressure distribution on 3D models using the source panel method. Upload an STL or OBJ mesh, choose your environment, and watch aerodynamics come to life with vapor-like streamlines and pressure heatmaps.
 
@@ -21,11 +21,12 @@ No build step. No Node dependencies beyond `serve`. Pure vanilla JS/HTML/CSS wit
 ## Features
 
 ### Welcome Flow
-- **Welcome Screen** — Stylish AeroSim branding with upload button
-- **Loading Screen** — Spinner + progress bar during parse/decimate/solve
-- **Simulator** — Full 3D wind tunnel with side panels
+- **Welcome Screen** :  Stylish AeroSim branding with upload button
+- **Loading Screen** :  Spinner + progress bar during parse/decimate/solve
+- **Simulator** :  Full 3D wind tunnel with side panels
 
 ### Physics Engine
+
 - **3D Source Panel Method** — Computes pressure distribution by solving a system of linear equations over triangular panels
 - **LU Factorization** — One factorization per mesh; wind condition changes trigger fast O(N²) re-solves
 - **64³ Velocity Grid** — Precomputed grid for O(1) trilinear interpolation; enables 60fps streamline animation
@@ -33,16 +34,17 @@ No build step. No Node dependencies beyond `serve`. Pure vanilla JS/HTML/CSS wit
 - **Boundary Layer Correction** — Empirical skin-friction + separation/form-drag heuristic
 - **Ground Effect** — Mirror-image panel method for ground-plane boundary condition
 
+
 ### Environments
-- **Earth — Sea Level** — Blue sky, green terrain, standard atmosphere
-- **Earth — 10 km** — Deep blue sky, cloud layer below, thin atmosphere
-- **Earth — Storm** — Dark overcast, high density, low visibility
-- **Mars — Surface** — Red/orange terrain, thin CO₂ atmosphere, stars visible
-- **Venus — Surface** — Thick yellow atmosphere, dense, low visibility
+- **Earth Sea Level** :  Blue sky, green terrain, standard atmosphere
+- **Earth 10 km** :  Deep blue sky, cloud layer below, thin atmosphere
+- **Earth Storm** :  Dark overcast, high density, low visibility
+- **Mars Surface** :  Red/orange terrain, thin CO₂ atmosphere, stars visible
+- **Venus Surface** :  Thick yellow atmosphere, dense, low visibility
 
 ### Rendering (Three.js)
 - 3D wind tunnel scene inside a cuboidal wireframe box
-- **Vapor-like streamlines** — 800+ animated particles flowing through the velocity field with additive blending
+- **Vapor-like streamlines** :  800+ animated particles flowing through the velocity field with additive blending
 - Pressure heatmap (Cp mapped to vertex colors with blue-green-yellow-red gradient)
 - Sky dome with gradient matching environment
 - Ground plane with procedural terrain variation
@@ -81,7 +83,7 @@ js/
 ```
 
 **Key design decisions:**
-- Zero build step — all JS is vanilla ES modules with import maps
+- Zero build step :  all JS is vanilla ES modules with import maps
 - The solver runs in a Web Worker (inlined as a string in `main.js`) to keep the UI responsive
 - The worker script is self-contained: panel builder, LU solver, velocity grid builder
 - Three.js, Chart.js, jsPDF loaded from CDN (import maps for Three.js, `defer` scripts for the rest)
@@ -151,13 +153,14 @@ Wind condition re-solves (after initial factorization): < 5ms (forward/back subs
 
 ## Known Limitations
 
-- **Source panel method cannot predict lift** — Cl values are informational only
-- **Bluff body drag is under-predicted** — Potential flow predicts full pressure recovery; empirical correction does the work
-- **Separated flow regions are heuristic** — Separation points are flagged, not computed
-- **meshoptimizer WASM may fail to load** — Falls back to uniform subsampling
-- **Large OBJ files** — Files >50MB may cause slow parsing due to intermediate JS arrays
-- **No undo/redo** — Wind parameter changes re-solve the entire simulation
-- **Single mesh at a time**
+
+- **Source panel method cannot predict lift** :  Cl values are informational only
+- **Bluff body drag is under-predicted** :  Potential flow predicts full pressure recovery; empirical correction does the work
+- **Separated flow regions are heuristic** :  Separation points are flagged, not computed
+- **meshoptimizer WASM may fail to load** :  Falls back to uniform subsampling
+- **Large OBJ files** :  Files >50MB may cause slow parsing due to intermediate JS arrays
+- **No undo/redo** :  Wind parameter changes re-solve the entire simulation
+- **Single mesh at a time** :  Shape comparison requires re-uploading
 
  
 
@@ -169,8 +172,8 @@ Press backtick (`) to toggle the debug overlay showing all console output and er
 
 ## Credits
 
-- [Three.js](https://threejs.org/) — 3D rendering
-- [meshoptimizer](https://github.com/zeux/meshoptimizer) — Mesh decimation (WASM)
-- [Chart.js](https://www.chartjs.org/) — Drag/lift polar charts
-- [jsPDF](https://github.com/parallax/jsPDF) — PDF export
-- [Source Panel Method](https://en.wikipedia.org/wiki/Potential_flow) — Aerodynamic solver theory
+- [Three.js](https://threejs.org/) :  3D rendering
+- [meshoptimizer](https://github.com/zeux/meshoptimizer) :  Mesh decimation (WASM)
+- [Chart.js](https://www.chartjs.org/) :  Drag/lift polar charts
+- [jsPDF](https://github.com/parallax/jsPDF) :  PDF export
+- [Source Panel Method](https://en.wikipedia.org/wiki/Potential_flow) :  Aerodynamic solver theory
