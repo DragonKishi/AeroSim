@@ -1,0 +1,226 @@
+<!--Author: Parth Mishra-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AeroSim — Aerodynamic Simulator</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.168.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+</head>
+<body>
+
+  <!-- ============ WELCOME SCREEN ============ -->
+  <div id="welcome-screen">
+    <div class="welcome-content">
+      <h1 class="welcome-title">Aero<span class="accent">Sim</span></h1>
+      <p class="welcome-sub">A wind tunnel simulator for 3D objects</p>
+      <p class="welcome-desc">Upload a mesh, choose your environment, and watch aerodynamics come to life.</p>
+      <button id="upload-btn" class="btn btn-primary btn-large">Upload 3D File</button>
+      <input type="file" id="file-input" accept=".stl,.obj" hidden>
+      <p class="welcome-hint">Supports STL and OBJ formats</p>
+    </div>
+  </div>
+
+  <!-- ============ LOADING SCREEN ============ -->
+  <div id="loading-screen" class="hidden">
+    <div class="loading-content">
+      <div class="spinner"></div>
+      <p id="loading-text">Processing mesh...</p>
+      <div id="loading-progress">
+        <div id="loading-bar"><div id="loading-fill"></div></div>
+        <span id="loading-label"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SIMULATOR ============ -->
+  <div id="simulator" class="hidden">
+    <header id="topbar">
+      <div class="logo">Aero<span class="accent">Sim</span></div>
+      <div id="env-selector">
+        <button class="env-btn active" data-env="earth_sealevel">Earth</button>
+        <button class="env-btn" data-env="earth_10km">10 km</button>
+        <button class="env-btn" data-env="earth_storm">Storm</button>
+        <button class="env-btn" data-env="mars">Mars</button>
+        <button class="env-btn" data-env="venus">Venus</button>
+      </div>
+      <div id="topbar-right">
+        <span id="mach-warning" class="warning-badge hidden">Mach 0.3+</span>
+        <span id="transonic-warning" class="warning-badge hidden">Mach > 0.7</span>
+        <button id="upload-btn-sim" class="btn btn-ghost">New File</button>
+      </div>
+    </header>
+
+    <div id="layout">
+      <aside id="controls-panel">
+        <div class="panel-section">
+          <h3>Mesh</h3>
+          <button id="upload-btn-panel" class="btn btn-primary">Upload STL / OBJ</button>
+          <span id="filename-display">No file selected</span>
+          <div id="mesh-info" class="hidden">
+            <div class="stat-row"><span>Triangles:</span><span id="stat-tris">—</span></div>
+            <div class="stat-row"><span>Vertices:</span><span id="stat-verts">—</span></div>
+            <div class="stat-row"><span>Panels:</span><span id="stat-panels">—</span></div>
+          </div>
+          <div id="mesh-placeholder">No mesh loaded</div>
+        </div>
+
+        <div class="panel-section">
+          <h3>Simulation Tier</h3>
+          <div class="tier-select">
+            <button class="tier-btn active" data-tier="fast">Fast<small>500</small></button>
+            <button class="tier-btn" data-tier="balanced">Balanced<small>1000</small></button>
+            <button class="tier-btn" data-tier="high">High<small>2000</small></button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3>Wind Conditions</h3>
+          <label>Speed (m/s)
+            <input type="range" id="wind-speed" min="1" max="100" value="30">
+            <output id="wind-speed-val">30</output>
+          </label>
+          <label>Yaw (&deg;)
+            <input type="range" id="wind-yaw" min="-30" max="30" value="0">
+            <output id="wind-yaw-val">0</output>
+          </label>
+          <label>Density (kg/m³)
+            <input type="range" id="wind-density" min="0.01" max="70" value="1.225" step="0.001">
+            <output id="wind-density-val">1.225</output>
+          </label>
+        </div>
+
+        <div class="panel-section">
+          <h3>Ground Effect</h3>
+          <label class="toggle-label">
+            <input type="checkbox" id="ground-toggle">
+            <span>Enable Ground Plane</span>
+          </label>
+          <label id="ground-height-label" class="hidden">h/L Ratio
+            <input type="range" id="ground-height" min="0.05" max="0.5" value="0.1" step="0.01">
+            <output id="ground-height-val">0.10</output>
+          </label>
+        </div>
+
+        <div class="panel-section">
+          <h3>Display</h3>
+          <label class="toggle-label">
+            <input type="checkbox" id="show-streamlines" checked>
+            <span>Streamlines</span>
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="show-heatmap" checked>
+            <span>Pressure Heatmap</span>
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="show-panels">
+            <span>Panel Wireframe</span>
+          </label>
+        </div>
+
+        <div class="panel-section panel-actions">
+          <button id="compare-btn" class="btn btn-secondary" disabled>Compare Shape</button>
+          <button id="export-btn" class="btn btn-secondary" disabled>Export PDF</button>
+        </div>
+      </aside>
+
+      <main id="viewport">
+        <canvas id="three-canvas"></canvas>
+      </main>
+
+      <aside id="results-panel">
+        <div class="panel-section" id="results-card">
+          <h3>Results</h3>
+          <div id="results-waiting">Upload a mesh to begin</div>
+          <div id="results-content" class="hidden">
+            <div class="result-big"><span class="result-label">Cd</span><span id="res-cd" class="result-val">—</span></div>
+            <div class="result-big"><span class="result-label">Cl</span><span id="res-cl" class="result-val">—</span></div>
+            <div class="result-big"><span class="result-label">Score</span><span id="res-score" class="result-val">—</span></div>
+            <div id="res-metrics" class="hidden">
+              <div class="stat-row"><span>Reynolds #</span><span id="res-re">—</span></div>
+              <div class="stat-row"><span>Mach</span><span id="res-mach">—</span></div>
+              <div class="stat-row"><span>Dynamic Press.</span><span id="res-q">—</span></div>
+              <div class="stat-row"><span>Sep. Points</span><span id="res-sep">—</span></div>
+            </div>
+            <div id="aero-tooltip" class="tooltip hidden">
+              Estimated by source panel method + empirical correction.
+              Accuracy ±30-50% for bluff bodies, ±15-25% for streamlined shapes.
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-section" id="chart-card">
+          <h3>Drag Polar</h3>
+          <div id="chart-wrap">
+            <canvas id="chart-canvas"></canvas>
+          </div>
+        </div>
+
+        <div class="panel-section hidden" id="compare-card">
+          <h3>Comparison</h3>
+          <div id="compare-content"></div>
+        </div>
+
+        <div class="panel-section disclaimer-section">
+          <p class="disclaimer-text">AeroSim uses a potential-flow approximation. Results are indicative, not suitable for engineering decisions.</p>
+        </div>
+      </aside>
+    </div>
+
+    <footer id="app-footer">
+      Built by <a href="https://github.com/DragonKishi" target="_blank" rel="noopener">Parth Mishra</a>
+    </footer>
+  </div>
+
+  <script>
+  // Debug overlay
+  (function() {
+    window.__aerosim_ready = false;
+    var o = document.createElement('div');
+    o.id = 'debug-overlay';
+    o.style.cssText = 'position:fixed;bottom:8px;right:8px;max-height:160px;width:380px;overflow-y:auto;background:rgba(0,0,0,0.85);color:#0f0;font:11px/1.4 monospace;padding:6px 8px;border-radius:8px;z-index:99999;border:1px solid #333;transition:opacity 0.3s';
+    document.body.appendChild(o);
+    var vis = false;
+    window.addEventListener('keydown', function(e) { if (e.key === '`' || e.key === '~') { vis = !vis; o.style.display = vis ? 'block' : 'none'; }});
+    function log(msg, color) {
+      var d = document.createElement('div');
+      d.style.color = color || '#0f0';
+      d.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+      o.appendChild(d);
+      o.scrollTop = o.scrollHeight;
+    }
+    window.__debugLog = log;
+    ['log','warn','error'].forEach(function(m) {
+      var orig = console[m];
+      console[m] = function() {
+        orig.apply(console, arguments);
+        var parts = [];
+        for (var i = 0; i < arguments.length; i++) {
+          var a = arguments[i];
+          parts.push(a && a.stack ? a.stack : (typeof a === 'object' ? JSON.stringify(a) : String(a)));
+        }
+        log(parts.join(' '), m === 'error' ? '#f44' : m === 'warn' ? '#fa0' : '#0f0');
+      };
+    });
+    window.addEventListener('error', function(e) { log('ERROR: ' + (e.message || '') + ' ' + (e.filename || '') + ':' + (e.lineno || ''), '#f44'); });
+    window.addEventListener('unhandledrejection', function(e) { log('REJECT: ' + (e.reason && e.reason.message ? e.reason.message : String(e.reason)), '#f44'); });
+    setTimeout(function() { if (!window.__aerosim_ready) { log('INIT TIMEOUT', '#fa0'); o.style.display = 'block'; }}, 8000);
+  })();
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
+
