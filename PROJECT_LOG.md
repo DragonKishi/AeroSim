@@ -1,10 +1,7 @@
-# AeroSim — Project Development Log
+# AeroSim :  Project Development Log
 ### Author: Parth Mishra
-## 1. Implementation Plan (what you told me)
+## 1. Implementation Plan 
 
-Source: `C:\Users\parth\Downloads\implementation_plan.md`
-
-A zero-build-step vanilla JS/HTML/CSS aerodynamic simulator web app. The plan specified:
 
 **Core Physics:**
 - 3D source panel method solver with LU factorization (one factorization per mesh, O(N²) re-solve per wind condition change)
@@ -43,7 +40,6 @@ index.html, css/style.css, 12 JS modules, 1 web worker (inlined)
 
 ## 2. What Was Built (initial implementation)
 
-All 15 source files were created:
 
 | File | Purpose |
 | | |
@@ -72,11 +68,11 @@ All 15 source files were created:
 **Problem:** Nothing happened on page load. Upload button and drag-drop did nothing.
 
 **Fixes applied:**
-1. **Script placement** — `<script>` was in `<head>`, moved to end of `</body>` so DOM is ready when JS executes.
-2. **DOMContentLoaded removed** — ES modules are already deferred; the extra listener was redundant and caused double-init or missed timing.
-3. **Renderer/controls lazy-loaded** — `initRenderer()` and `initControls()` are `async` and fire-and-forget. Event handlers are bound BEFORE CDN imports resolve. Fallback controls object ensures `controls` is never null.
-4. **OrbitControls import** — Changed from `THREE.OrbitControls` (doesn't work with import maps) to proper ES module import from `three/addons/`.
-5. **Debounce on control change** — Added 500ms debounce so rapid slider changes don't spam the worker.
+1. **Script placement** :  `<script>` was in `<head>`, moved to end of `</body>` so DOM is ready when JS executes.
+2. **DOMContentLoaded removed** :  ES modules are already deferred; the extra listener was redundant and caused double-init or missed timing.
+3. **Renderer/controls lazy-loaded** :  `initRenderer()` and `initControls()` are `async` and fire-and-forget. Event handlers are bound BEFORE CDN imports resolve. Fallback controls object ensures `controls` is never null.
+4. **OrbitControls import** :  Changed from `THREE.OrbitControls` (doesn't work with import maps) to proper ES module import from `three/addons/`.
+5. **Debounce on control change** :  Added 500ms debounce so rapid slider changes don't spam the worker.
 
 **Files affected:** `main.js`, `renderer.js`
 
@@ -110,7 +106,7 @@ All 15 source files were created:
 
 **Files affected:** `loader.js`
 
-**Note:** This fix was incomplete — see Round 8 for the deeper issue.
+**Note:** This fix was incomplete :  see Round 8 for the deeper issue.
 
  
 
@@ -136,7 +132,7 @@ All 15 source files were created:
 
 ### Round 7: Error visibility
 
-**Problem:** User couldn't see any JS errors — only server logs were visible, which don't show browser-side errors.
+**Problem:** User couldn't see any JS errors :  only server logs were visible, which don't show browser-side errors.
 
 **Fixes applied:**
 1. Added `window.__aerosim_ready` flag set by `init().then()`
@@ -149,7 +145,7 @@ All 15 source files were created:
 
  
 
-### Round 8: STL binary detection — the real fix
+### Round 8: STL binary detection :  the real fix
 
 **Problem (root cause):** The previous STL detection fix was still wrong. Binary STL files almost ALWAYS start with "solid" in their 80-byte header. The old code: `header.startsWith('solid') → parse as ASCII`. This meant every binary STL produced 0 triangles → the entire sim appeared to do nothing.
 
@@ -193,14 +189,14 @@ All 15 source files were created:
 
  
 
-### Round 12: Worker OOM crash — 1.47M panels sent to solver
+### Round 12: Worker OOM crash :  1.47M panels sent to solver
 
 **Problem (the big one):** After meshoptimizer failed to load, the code skipped decimation entirely and sent the raw 1,471,772 triangles to the solver worker. The solver needs an N² influence matrix: 1,471,772² × 8 bytes = ~2.17 TB. Typed array creation crashed with `Invalid typed array length: 2166112819984`.
 
 **Fixes applied:**
-1. **fallbackDecimate** — Added a pure-JS fallback that subsamples triangles uniformly when meshoptimizer WASM is unavailable. No WASM, no CDN dependency.
-2. **Worker panel cap** — Hard cap at 4000 panels in the worker. If exceeded, sends an error message back instead of crashing.
-3. **Always decimate** — Restructured `handleFile` so decimation ALWAYS happens if mesh exceeds target. Old code had an early return that skipped decimation on meshoptimizer failure.
+1. **fallbackDecimate** :  Added a pure-JS fallback that subsamples triangles uniformly when meshoptimizer WASM is unavailable. No WASM, no CDN dependency.
+2. **Worker panel cap** :  Hard cap at 4000 panels in the worker. If exceeded, sends an error message back instead of crashing.
+3. **Always decimate** :  Restructured `handleFile` so decimation ALWAYS happens if mesh exceeds target. Old code had an early return that skipped decimation on meshoptimizer failure.
 
 **Files affected:** `meshPrep.js`, `main.js`
 
@@ -210,37 +206,37 @@ All 15 source files were created:
 
 **Problem:** Debug overlay showed the 84MB Bugatti OBJ (1.47M triangles) was exhausting browser memory. Three root causes identified:
 
-**Root cause A — checkWatertightness memory bomb:** This diagnostic function builds a `Map` with ~4.4M string-keyed entries (one per edge). Each entry costs ~80 bytes of heap. Total: ~350MB just for a warning message that isn't used for solving.
+**Root cause A :  checkWatertightness memory bomb:** This diagnostic function builds a `Map` with ~4.4M string-keyed entries (one per edge). Each entry costs ~80 bytes of heap. Total: ~350MB just for a warning message that isn't used for solving.
 
 **Fix:** Skip `checkWatertightness` when `numTriangles > 50,000`.
 
-**Root cause B — OBJ loader double-read:** The loader read the file twice — first as ArrayBuffer (84MB), then as text (84MB) — keeping both in memory simultaneously. For an 84MB file, that's 168MB of raw data alone.
+**Root cause B :  OBJ loader double-read:** The loader read the file twice :  first as ArrayBuffer (84MB), then as text (84MB) :  keeping both in memory simultaneously. For an 84MB file, that's 168MB of raw data alone.
 
 **Fix:** Check the file extension FIRST, then read only once in the correct format (text for OBJ, ArrayBuffer for STL).
 
-**Root cause C — fallbackDecimate sort overhead:** The initial area-weighted fallback created Float64Array(1.47M) for areas, Uint32Array(1.47M) for indices, then `Array.from()` + sort. That's ~30MB of temporary allocations on top of the already-large mesh.
+**Root cause C :  fallbackDecimate sort overhead:** The initial area-weighted fallback created Float64Array(1.47M) for areas, Uint32Array(1.47M) for indices, then `Array.from()` + sort. That's ~30MB of temporary allocations on top of the already-large mesh.
 
 **Fix:** Replaced area-weighted sort with simple uniform subsampling (`step = ceil(nTri / target)`). O(n) time, near-zero extra memory.
 
 **Files affected:** `main.js`, `loader.js`, `meshPrep.js`
 
-**Status:** STILL IN PROGRESS — user reports memory is still an issue. The peak during OBJ parse itself (JS arrays for `vertArray` and `idxArray` before conversion to Float64Array/Uint32Array) can reach ~500MB for a 1.47M triangle mesh. Further optimization of `parseOBJ` to use typed arrays directly (two-pass parse) may be needed.
+**Status:** STILL IN PROGRESS :  user reports memory is still an issue. The peak during OBJ parse itself (JS arrays for `vertArray` and `idxArray` before conversion to Float64Array/Uint32Array) can reach ~500MB for a 1.47M triangle mesh. Further optimization of `parseOBJ` to use typed arrays directly (two-pass parse) may be needed.
 
  
 
-### Round 14: meshoptimizer WASM crash — memory access out of bounds
+### Round 14: meshoptimizer WASM crash :  memory access out of bounds
 
 **Problem:** With smaller OBJ file (1.2MB, 25,872 triangles, 77,616 verts), meshoptimizer CDN loaded successfully but crashed with `RuntimeError: memory access out of bounds` inside the WASM `simplify` function.
 
-**Root cause:** The OBJ parser creates non-welded geometry — every triangle gets its own 3 unique vertices, so 25,872 triangles produce 77,616 vertices with sequential indices [0,1,2,3,4,5,...]. The meshoptimizer docs explicitly state: *"it's critical that identical vertices are welded together, that is, the input vertex buffer does not contain duplicates."* Without welding, the simplifier's internal quadric buffers overflow the WASM linear memory.
+**Root cause:** The OBJ parser creates non-welded geometry :  every triangle gets its own 3 unique vertices, so 25,872 triangles produce 77,616 vertices with sequential indices [0,1,2,3,4,5,...]. The meshoptimizer docs explicitly state: *"it's critical that identical vertices are welded together, that is, the input vertex buffer does not contain duplicates."* Without welding, the simplifier's internal quadric buffers overflow the WASM linear memory.
 
 **Fixes applied:**
-1. **Vertex welding in `decimateMesh`** — Before passing to WASM, deduplicate vertices by quantized float32 position hash. Creates a compact welded vertex buffer and remapped index buffer.
-2. **Decimation try/catch** — Wrapped the `decimateMesh()` call in its own try/catch so WASM crashes fall back to the JS `fallbackDecimate()` instead of aborting the entire pipeline.
+1. **Vertex welding in `decimateMesh`** :  Before passing to WASM, deduplicate vertices by quantized float32 position hash. Creates a compact welded vertex buffer and remapped index buffer.
+2. **Decimation try/catch** :  Wrapped the `decimateMesh()` call in its own try/catch so WASM crashes fall back to the JS `fallbackDecimate()` instead of aborting the entire pipeline.
 
 **Files affected:** `meshPrep.js` (vertex welding + rename vars), `main.js` (try/catch around decimation call)
 
-**Status:** Pending test — user needs to re-upload the bench OBJ to verify.
+**Status:** Pending test :  user needs to re-upload the bench OBJ to verify.
 
  
 
@@ -262,39 +258,39 @@ All 15 source files were created:
 - Very large OBJ files (84MB, 1.47M triangles) may still exhaust memory during parsing due to intermediate JS arrays in `parseOBJ`
 
 **Affected files (all changes):**
-- `js/loader.js` — STL binary detection, OBJ single-read, loadMeshFile rewrite
-- `js/main.js` — init flow, lazy loading, error handling, debug overlay, checkpoint logs, decimation logic with try/catch fallback, worker panel cap
-- `js/meshPrep.js` — meshoptimizer URLs + API fix, vertex welding, fallbackDecimate, brace fix
-- `js/velocityGrid.js` — grid index formula fix
-- `js/renderer.js` — OrbitControls import, heatmap vertex coloring
-- `js/controls.js` — (no direct changes, but lazy-loaded)
-- `js/boundaryLayer.js` — division-by-zero guard
-- `index.html` — script placement, error banner, debug overlay
-- `css/style.css` — (no changes)
+- `js/loader.js` :  STL binary detection, OBJ single-read, loadMeshFile rewrite
+- `js/main.js` :  init flow, lazy loading, error handling, debug overlay, checkpoint logs, decimation logic with try/catch fallback, worker panel cap
+- `js/meshPrep.js` :  meshoptimizer URLs + API fix, vertex welding, fallbackDecimate, brace fix
+- `js/velocityGrid.js` :  grid index formula fix
+- `js/renderer.js` :  OrbitControls import, heatmap vertex coloring
+- `js/controls.js` :  (no direct changes, but lazy-loaded)
+- `js/boundaryLayer.js` :  division-by-zero guard
+- `index.html` :  script placement, error banner, debug overlay
+- `css/style.css` :  (no changes)
 
  
 
-## Round 15 — Full codebase recheck (post meshoptimizer crash fix)
+## Round 15 :  Full codebase recheck (post meshoptimizer crash fix)
 
 ### Changes
 
-1. **CRITICAL FIX: `meshPrep.js:67` — meshoptimizer `simplify()` return value destructured incorrectly**
+1. **CRITICAL FIX: `meshPrep.js:67` :  meshoptimizer `simplify()` return value destructured incorrectly**
    - `const [result] = simplifier.simplify(...)` destructures a `Uint32Array`, extracting only the first element (a number) instead of the full array
    - When WASM simplification actually succeeds (after vertex welding), `result` is a number, `new Set(result)` is empty, `result.length` is `undefined`, crash
-   - Fixed: `const result = simplifier.simplify(...)` — use the full Uint32Array directly
+   - Fixed: `const result = simplifier.simplify(...)` :  use the full Uint32Array directly
 
-2. **Memory leak fix: `renderer.js:107` — missing material disposal**
+2. **Memory leak fix: `renderer.js:107` :  missing material disposal**
    - `setMeshMesh` disposes old geometry but not old material; each call leaks a `MeshPhongMaterial`
    - Added `this.meshMesh.material.dispose()` alongside geometry disposal
 
-3. **UX fix: `main.js:112` — error messages hidden**
+3. **UX fix: `main.js:112` :  error messages hidden**
    - `setProgress(0, ...)` was `pct <= 0` which hid the progress bar on errors
    - Changed to `pct < 0` so pct=0 keeps the bar visible to show error labels
 
 ### Files modified
-- `js/meshPrep.js` — line 67: remove destructuring from `simplify()` return
-- `js/renderer.js` — line 107: add `material.dispose()`
-- `js/main.js` — line 112: `pct <= 0` → `pct < 0`
+- `js/meshPrep.js` :  line 67: remove destructuring from `simplify()` return
+- `js/renderer.js` :  line 107: add `material.dispose()`
+- `js/main.js` :  line 112: `pct <= 0` → `pct < 0`
 
 ### Status
 - **Critical bug fixed:** WASM simplification result was silently destroyed by incorrect destructuring
@@ -324,11 +320,11 @@ All 15 source files were created:
 
  
 
-## Round 16 — Major UI redesign + environment system + streamline fixes
+## Round 16 :  Major UI redesign + environment system + streamline fixes
 
 ### Changes
 
-**1. Complete UI redesign — Welcome → Loading → Simulator flow**
+**1. Complete UI redesign :  Welcome → Loading → Simulator flow**
 - New welcome screen with stylish AeroSim branding, centered upload button
 - Loading screen with spinner + progress bar during parse/decimate/solve
 - Simulator screen with 3D viewport, side panels, environment selector
@@ -371,12 +367,12 @@ All 15 source files were created:
 - Compare card hidden between solves
 
 **Files modified:**
-- `index.html` — complete restructure (welcome/loading/simulator screens)
-- `css/style.css` — complete rewrite (modern dark UI)
-- `js/main.js` — screen flow, env buttons, physics fixes, compare fixes
-- `js/renderer.js` — environments, sky dome, ground, tunnel, vapor streamlines
-- `js/controls.js` — removed atmosphere dropdown, imports getAtmosphere for correct Mach
-- `js/atmospheres.js` — added visual presets per environment
+- `index.html` :  complete restructure (welcome/loading/simulator screens)
+- `css/style.css` :  complete rewrite (modern dark UI)
+- `js/main.js` :  screen flow, env buttons, physics fixes, compare fixes
+- `js/renderer.js` :  environments, sky dome, ground, tunnel, vapor streamlines
+- `js/controls.js` :  removed atmosphere dropdown, imports getAtmosphere for correct Mach
+- `js/atmospheres.js` :  added visual presets per environment
 
 **4 review passes completed:**
 - Pass 1: 12 issues found and fixed (wrong Mach, missing fz, hardcoded viscosity, broken compare, dead imports, missing CSS)
@@ -385,17 +381,17 @@ All 15 source files were created:
 
  
 
-## Round 17 — Streamline flow fix + crash hardening
+## Round 17 :  Streamline flow fix + crash hardening
 
 ### Changes
 
-**1. Streamline tracing fixed — constant time step instead of velocity-dependent**
+**1. Streamline tracing fixed :  constant time step instead of velocity-dependent**
 - Bug: `_traceStreamline` divided `stepSize` by velocity magnitude (`h = stepSize / max(mag, 0.5)`), making steps microscopic at 30 m/s (~0.0005 units/step)
 - Streamlines only traveled ~0.15 units while object spans ~2 units → appeared "to the side"
 - Fix: Use constant `dt = stepSize` (0.05 world units/step) in RK4 integration
 - Result: Streamlines now flow over entire object length
 
-**2. Crash hardening — Three.js render loop**
+**2. Crash hardening :  Three.js render loop**
 - Added try/catch in `_animate()` to prevent single-frame errors from stopping the render loop
 - Added `webglcontextlost` / `webglcontextrestored` handlers with auto-reinit
 - Added `_reinit()` method to restore lights, tunnel, environment, meshes after context loss
@@ -408,27 +404,27 @@ All 15 source files were created:
 **4. Particle system robustness**
 - `_animateParticles` and `_createVaporParticles` already had null checks
 - Streamline generation increased `minPoints` from 5→10 and `maxSteps` to 400 for better coverage
-- Pass 4: Clean — no showstopper bugs remaining
+- Pass 4: Clean :  no showstopper bugs remaining
 
  
 
-## Round 18 — UI polish, vapor visibility, layout fix, environments brighten, chart hardening
+## Round 18 :  UI polish, vapor visibility, layout fix, environments brighten, chart hardening
 
 ### Issues found (from user report + code review)
 
-1. **No footer** — Footer HTML was pasted after `</html>` and duplicated twice, never rendered by browser
-2. **Vapor particles invisible** — Too small (0.08), dim color (0x88bbee), initial positions didn't match animation state
-3. **3D window not centered** — Side panels were 260px each, viewport felt cramped; ground/clouds at y=-8/y=-15 → way below unit-sized object, invisible
-4. **Window too dark** — Earth skyBottom=0x162030 (very dark navy), sunIntensity=1.2, fog dense
-5. **Graphs broken** — Chart.js CDN loaded but canvas had no explicit CSS height; retry had no limit → infinite loop
-6. **`THREE.Material: parameter 'color' has value of undefined`** — Passed `color: undefined` when vertexColors=true
-7. **Duplicate element IDs** — `upload-btn` and `file-input` appeared twice in HTML; simulator upload button had no event listener
-8. **WebGL context restore leak** — `_reinit()` created new lights/tunnel without removing old ones
+1. **No footer** :  Footer HTML was pasted after `</html>` and duplicated twice, never rendered by browser
+2. **Vapor particles invisible** :  Too small (0.08), dim color (0x88bbee), initial positions didn't match animation state
+3. **3D window not centered** :  Side panels were 260px each, viewport felt cramped; ground/clouds at y=-8/y=-15 → way below unit-sized object, invisible
+4. **Window too dark** :  Earth skyBottom=0x162030 (very dark navy), sunIntensity=1.2, fog dense
+5. **Graphs broken** :  Chart.js CDN loaded but canvas had no explicit CSS height; retry had no limit → infinite loop
+6. **`THREE.Material: parameter 'color' has value of undefined`** :  Passed `color: undefined` when vertexColors=true
+7. **Duplicate element IDs** :  `upload-btn` and `file-input` appeared twice in HTML; simulator upload button had no event listener
+8. **WebGL context restore leak** :  `_reinit()` created new lights/tunnel without removing old ones
 
 ### Changes made
 
 **index.html:**
-- Removed duplicate footer after `</html>` — moved inside `#simulator` so it only shows on simulator screen
+- Removed duplicate footer after `</html>` :  moved inside `#simulator` so it only shows on simulator screen
 - Removed duplicate `<div id="app">` wrapper
 - Replaced simulator's duplicate `upload-btn`/`file-input` with single `upload-btn-panel` button
 - Footer now inside `#simulator` div with sticky bottom positioning
@@ -438,7 +434,7 @@ All 15 source files were created:
 - Right panel width: default → 280px (chart needs room)
 - Added `#chart-card { min-height: 240px }` for chart container
 - Added `#app-footer` CSS: centered text, border-top, flex-shrink:0 for sticky bottom
-- Removed `!important` canvas sizing — let Chart.js handle responsive sizing
+- Removed `!important` canvas sizing :  let Chart.js handle responsive sizing
 
 **js/renderer.js:**
 - **Vapor particles:** Size 0.08→0.15, color 0x88bbee→0x99ccff (brighter blue-white), opacity 0.65→0.8, count 1200→2000
@@ -467,20 +463,20 @@ All 15 source files were created:
 
 ### Three verification passes
 
-**Pass 1 — Runtime errors & coherence:**
+**Pass 1 :  Runtime errors & coherence:**
 - All module imports resolve correctly
 - All `document.getElementById()` calls target existing elements
 - Cross-module function calls match their exports
 - Null references properly guarded in critical paths
 - **Fixed:** duplicate HTML IDs, footer-after-`</html>`, `THREE.Material` color warning, `_reinit()` memory leak
 
-**Pass 2 — Optimization:**
+**Pass 2 :  Optimization:**
 - `Array.from` in worker serialization is necessary (TypedArrays not transferable via postMessage without transfer list)
-- Grid at 64³×3 (786K floats) is the main serialization cost — acceptable for 4000-panel cap
+- Grid at 64³×3 (786K floats) is the main serialization cost :  acceptable for 4000-panel cap
 - All Three.js geometries/materials properly disposed on removal
 - No `for-in` loops, no unnecessary object allocations, no leaked references
 
-**Pass 3 — Polish:**
+**Pass 3 :  Polish:**
 - Chart canvas has `#chart-card` with proper sizing
 - Vapor particles now bright enough to see against any environment background
 - Ground/cloud layer moved to visible range (y=-1.5/y=-0.8)
@@ -490,7 +486,7 @@ All 15 source files were created:
 
  
 
-## Round 18 (continued) — Critical: white viewport fix, chart sizing, renderer timing
+## Round 18 (continued) :  Critical: white viewport fix, chart sizing, renderer timing
 
 ### Problem
 After Round 18 changes, the 3D viewport rendered as **completely white**. Debug overlay showed repeated WebGL context loss/restoration. The chart was a tiny unreadable strip.
@@ -500,68 +496,68 @@ After Round 18 changes, the 3D viewport rendered as **completely white**. Debug 
 
 ### Fixes
 
-**main.js — Renderer timing:**
+**main.js :  Renderer timing:**
 - Moved `showScreen('simulator')` BEFORE renderer creation (was after)
 - Wrapped renderer creation + mesh setup in `requestAnimationFrame()` to guarantee layout is computed before creating WebGL context
 - Canvas now has proper `clientWidth/clientHeight` when `new RendererClass(canvas)` runs
 - `renderer._onResize()` called first inside rAF to set correct buffer size
 
-**renderer.js — _reinit simplified:**
+**renderer.js :  _reinit simplified:**
 - Removed re-adding of old meshes/ground after context restore (their GPU buffers are invalid)
-- Now nulls `meshMesh`, `groundMesh`, `groundEffectMesh` — scene shows just environment until next solve recreates them
+- Now nulls `meshMesh`, `groundMesh`, `groundEffectMesh` :  scene shows just environment until next solve recreates them
 - Added canvas dimension warning in `_init()` for debugging
 
-**index.html — Chart container:**
+**index.html :  Chart container:**
 - Replaced bare `<canvas width="300" height="200">` with wrapper `<div id="chart-wrap">` containing the canvas
 - Removed hardcoded width/height HTML attributes from chart canvas
 
-**css/style.css — Chart sizing:**
-- `#chart-wrap { position: relative; height: 180px; }` — explicit parent height for Chart.js responsive mode
-- `#chart-card { padding-bottom: 0.5rem; }` — spacing
+**css/style.css :  Chart sizing:**
+- `#chart-wrap { position: relative; height: 180px; }` :  explicit parent height for Chart.js responsive mode
+- `#chart-card { padding-bottom: 0.5rem; }` :  spacing
 
  
 
-## Round 19 — Tunnel removed, smoke particle system rewrite
+## Round 19 :  Tunnel removed, smoke particle system rewrite
 
 ### Changes
 
-**renderer.js — Tunnel box removed:**
+**renderer.js :  Tunnel box removed:**
 - Deleted `_buildTunnel()`, `_rebuildTunnel()`, and all tunnel geometry (glass walls, metal frame, floor plane, entrance rings)
 - Removed `this.tunnelGroup` from constructor and `_reinit()`
-- No more cuboidal wind tunnel enclosure — particles and arrows now float in the open scene
+- No more cuboidal wind tunnel enclosure :  particles and arrows now float in the open scene
 
-**renderer.js — Smoke particle system (independent of velocity grid):**
+**renderer.js :  Smoke particle system (independent of velocity grid):**
 - `setStreamlines()` rewritten to accept `yawDeg` parameter
 - Creates 5 columns × 12 particles each (60 total) as billboard `THREE.Points` with soft radial gradient texture
 - Particles placed upstream, spaced perpendicular to wind direction
-- Each particle has its own `t` (0→1) parameter and speed — advances each frame via `_animateParticles()`
+- Each particle has its own `t` (0→1) parameter and speed :  advances each frame via `_animateParticles()`
 - Position computed from wind direction (wdx, wdz), mesh center, and lateral offset
 - Simple sphere deflection: particles push outward when within 1.8× mesh radius of mesh center
 - Gentle vertical drift for realism
 - Particles wrap to upstream when they pass downstream
 - Streamlines from velocity grid still drawn as faint reference lines (separate from smoke)
 
-**renderer.js — Smoke texture:**
-- `_createSmokeTexture()` — 128×128 canvas with 5-stop radial gradient (0.6 → 0 → full transparent)
+**renderer.js :  Smoke texture:**
+- `_createSmokeTexture()` :  128×128 canvas with 5-stop radial gradient (0.6 → 0 → full transparent)
 - `_createVaporParticles()` stubbed out (particles created directly in `setStreamlines`)
 
-**velocityGrid.js — Seed points fixed:**
+**velocityGrid.js :  Seed points fixed:**
 - `generateSeedPoints()` seeds now placed at `maxX + dx * 0.5` (upstream) instead of `minX - dx * 0.5` (downstream)
 
-**renderer.js — Seed points fallback fixed:**
+**renderer.js :  Seed points fallback fixed:**
 - `_generateSeedPoints()` also seeds at `maxX + spread * 0.6` (upstream)
 
  
 
-## Round 20 — Object auto-scaling, tunnel height constant
+## Round 20 :  Object auto-scaling, tunnel height constant
 
-**renderer.js — Auto-scale objects to fill tunnel:**
+**renderer.js :  Auto-scale objects to fill tunnel:**
 - `setMeshMesh()` computes mesh bounding box Y extent, scales to fill 60% of tunnel height (3 × 0.6 = 1.8 units)
 - `this.meshMesh.scale.setScalar(targetHeight / meshHeight)`
 
  
 
-## Round 21 — Wind arrows and particle direction fix
+## Round 21 :  Wind arrows and particle direction fix
 
 ### Problem
 Wind arrows were backwards (pointing upstream) and positioned at a fixed hardcoded location `(-5, 0.8, 0)` regardless of scene layout. Particles were also flowing the wrong way relative to the arrows.
@@ -571,21 +567,21 @@ Arrow direction used `(-cos, 0, sin)` but was positioned at `(-5, ...)` which is
 
 ### Fixes
 
-**renderer.js — Wind arrows:**
-- Direction: `(-cos(yaw), 0, sin(yaw))` — matches wind velocity vector
+**renderer.js :  Wind arrows:**
+- Direction: `(-cos(yaw), 0, sin(yaw))` :  matches wind velocity vector
 - Position: `-dir * 5` (upstream, 5 units from mesh center), 3 arrows spaced 0.6 units perpendicular to wind
 - Arrow size increased: length 1.0, headLen 0.18, headWid 0.08
 
-**renderer.js — Particle flow direction corrected:**
+**renderer.js :  Particle flow direction corrected:**
 - Particles start at `cx - wdx * 5` (upstream) and move by `wdx * travel` (in wind direction)
 - Previously started at `cx + wdx * 5` and moved by `-wdx * travel` (opposite)
 - Animation: `px = cx - wdx * 5 + wdx * travel + perpX * lateralOffset`
 
  
 
-## Round 22 — Misty particle appearance
+## Round 22 :  Misty particle appearance
 
-**renderer.js — Softer particles:**
+**renderer.js :  Softer particles:**
 - Size: 0.4 → 0.6
 - Opacity: 0.7 → 0.35
 - Color: white → light blue tint `#e8f0ff`
@@ -608,27 +604,27 @@ Arrow direction used `(-cos, 0, sin)` but was positioned at `(-5, ...)` which is
 
  
 
-## Round 23 — PDF export rewrite with methodology guide
+## Round 23 :  PDF export rewrite with methodology guide
 
 ### Problem
 Original PDF was plain text with no colors, formulas cut off on page, no explanation of how measurements were calculated.
 
 ### Changes
 
-**report.js — Complete PDF rewrite (4 pages):**
+**report.js :  Complete PDF rewrite (4 pages):**
 
-**Page 1 — Results:**
+**Page 1 :  Results:**
 - Dark header bar with title and date
 - 3D viewport screenshot with border
 - Test conditions as colored metric cards (speed, yaw, density, Mach)
 - Results as colored metric cards (Cd, Cl, Score with color-coding, Reynolds, Dynamic Pressure, Separation Points)
 - Amber accuracy disclaimer box
 
-**Pages 2–4 — Methodology guide (12 sections):**
-1. Source Panel Method — panel geometry (centroid, normal, area), influence matrix, boundary condition, LU factorization, Cp from Bernoulli
-2. Force Integration — panel force, dynamic pressure, Cd and Cl derivation
-3. Prandtl-Glauert Compressibility — β scaling for subsonic flow
-4. Boundary Layer — skin friction (0.074/Re^0.2), separation detection, base pressure blending, form drag, total drag composition
+**Pages 2–4 :  Methodology guide (12 sections):**
+1. Source Panel Method :  panel geometry (centroid, normal, area), influence matrix, boundary condition, LU factorization, Cp from Bernoulli
+2. Force Integration :  panel force, dynamic pressure, Cd and Cl derivation
+3. Prandtl-Glauert Compressibility :  β scaling for subsonic flow
+4. Boundary Layer :  skin friction (0.074/Re^0.2), separation detection, base pressure blending, form drag, total drag composition
 5. Reynolds Number
 6. Mach Number
 7. Dynamic Pressure
@@ -639,19 +635,19 @@ Original PDF was plain text with no colors, formulas cut off on page, no explana
 12. Atmosphere Properties table
 
 **PDF helper functions:**
-- `_checkPage(doc, y, needed)` — auto page break at 275mm
-- `_drawPageHeader(doc)` — compact dark header for methodology pages
-- `_sectionTitle(doc, text, y)` — blue banner section headers
-- `_subTitle(doc, text, y)` — bold blue subsection labels
-- `_body(doc, text, y)` — 7.5pt body text with auto-wrap
-- `_formula(doc, label, formula, y)` — styled formula box (label in bold blue + formula in courier)
-- `_metricCard(doc, label, value, x, y, w, r, g, b)` — colored metric cards
+- `_checkPage(doc, y, needed)` :  auto page break at 275mm
+- `_drawPageHeader(doc)` :  compact dark header for methodology pages
+- `_sectionTitle(doc, text, y)` :  blue banner section headers
+- `_subTitle(doc, text, y)` :  bold blue subsection labels
+- `_body(doc, text, y)` :  7.5pt body text with auto-wrap
+- `_formula(doc, label, formula, y)` :  styled formula box (label in bold blue + formula in courier)
+- `_metricCard(doc, label, value, x, y, w, r, g, b)` :  colored metric cards
 - Full-width layout: LM=18mm, RM=192mm, PW=174mm
 - Smaller fonts: body 7.5pt, formulas 7.5pt, section titles 9pt
 
  
 
-## Round 24 — PDF export bug fix
+## Round 24 :  PDF export bug fix
 
 ### Problem
 Click Export PDF froze the simulation briefly, no PDF downloaded. No error visible to user.
